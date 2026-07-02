@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -15,15 +16,14 @@ class Aptoide extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://([^\\.]+\\.){2,}${getSourceRegex(hosts)}',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://([^\\.]+\\.){2,}${getSourceRegex(hosts)}',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -42,9 +42,7 @@ class Aptoide extends AppSource {
     Map<String, dynamic> additionalSettings,
   ) async {
     var res = await sourceRequest(standardUrl, additionalSettings);
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
     var idMatch = RegExp('"app":{"id":[0-9]+').firstMatch(res.body);
     String? id;
     if (idMatch != null) {
@@ -56,9 +54,7 @@ class Aptoide extends AppSource {
       'https://ws2.aptoide.com/api/7/getApp/app_id/$id',
       additionalSettings,
     );
-    if (res2.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res2);
     return jsonDecode(res2.body)?['nodes']?['meta']?['data'];
   }
 

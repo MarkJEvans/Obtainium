@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:html/parser.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -29,15 +30,15 @@ class Uptodown extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://([^\\.]+\\.){2,}${getSourceRegex(hosts)}',
-      caseSensitive: false,
+    var baseUrl = matchStandardUrl(
+      RegExp(
+        '^https?://([^\\.]+\\.){2,}${getSourceRegex(hosts)}',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return '${match.group(0)!}/android/download';
+    return '$baseUrl/android/download';
   }
 
   @override
@@ -56,9 +57,7 @@ class Uptodown extends AppSource {
     Map<String, dynamic> additionalSettings,
   ) async {
     var res = await sourceRequest(standardUrl, additionalSettings);
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
     var html = parse(res.body);
     String? version = html.querySelector('div.version')?.innerHtml;
     String? name = html.querySelector('#detail-app-name')?.innerHtml.trim();
@@ -130,9 +129,7 @@ class Uptodown extends AppSource {
     Map<String, dynamic> additionalSettings,
   ) async {
     var res = await sourceRequest(apkUrl, additionalSettings);
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
     var html = parse(res.body);
     var finalUrlKey = html
         .querySelector('#detail-download-button')

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -62,9 +63,7 @@ class VivoAppStore extends AppSource {
         'https://h5-api.appstore.vivo.com.cn/h5appstore/search/result-list?app_version=2100&page_index=1&apps_per_page=20&target=local&cfrom=2&key=';
     var searchUrl = '$apiBaseUrl${Uri.encodeQueryComponent(query)}';
     var response = await sourceRequest(searchUrl, {});
-    if (response.statusCode != 200) {
-      throw getObtainiumHttpError(response);
-    }
+    ensureResponseSuccess(response);
     var json = jsonDecode(response.body);
     if (json['code'] != 0 || !json['data']['appSearchResponse']['result']) {
       throw NoReleasesError();
@@ -89,9 +88,7 @@ class VivoAppStore extends AppSource {
     var params = '?frompage=messageh5&app_version=2100';
     var detailUrl = '$apiBaseUrl$vivoAppId$params';
     var response = await sourceRequest(detailUrl, additionalSettings);
-    if (response.statusCode != 200) {
-      throw getObtainiumHttpError(response);
-    }
+    ensureResponseSuccess(response);
     var json = jsonDecode(response.body);
     if (json['id'] == null) {
       throw NoReleasesError();

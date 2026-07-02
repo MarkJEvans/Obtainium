@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart';
 import 'package:obtainium/app_sources/github.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
-import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/components/generated_form.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -75,14 +75,7 @@ class GitLab extends AppSource {
   }
 
   Future<String?> getPATIfAny(Map<String, dynamic> additionalSettings) async {
-    SettingsProvider settingsProvider = SettingsProvider();
-    await settingsProvider.initializeSettings();
-    var sourceConfig = await getSourceConfigValues(
-      additionalSettings,
-      settingsProvider,
-    );
-    String? creds = sourceConfig['gitlab-creds'];
-    return creds != null && creds.isNotEmpty ? creds : null;
+    return getSourceCredential(this, additionalSettings, 'gitlab-creds');
   }
 
   @override
@@ -93,9 +86,7 @@ class GitLab extends AppSource {
     var url =
         'https://${hosts[0]}/api/v4/projects?search=${Uri.encodeQueryComponent(query)}';
     var res = await sourceRequest(url, {});
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
     var json = jsonDecode(res.body) as List<dynamic>;
     Map<String, List<String>> results = {};
     for (var element in json) {
@@ -157,9 +148,7 @@ class GitLab extends AppSource {
       'https://${hosts[0]}/api/v4/projects/$projectUriComponent?$optionalAuth',
       additionalSettings,
     );
-    if (res0.statusCode != 200) {
-      throw getObtainiumHttpError(res0);
-    }
+    ensureResponseSuccess(res0);
     int? projectId = jsonDecode(res0.body)['id'];
     if (projectId == null) {
       throw NoReleasesError();
@@ -170,9 +159,7 @@ class GitLab extends AppSource {
       'https://${hosts[0]}/api/v4/projects/$projectUriComponent/${trackOnly ? 'repository/tags' : 'releases'}?$optionalAuth',
       additionalSettings,
     );
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
 
     // Extract .apk details from received data
     Iterable<APKDetails> apkDetailsList = [];

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -14,15 +15,14 @@ class Tencent extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://${getSourceRegex(hosts)}/appdetail/[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://${getSourceRegex(hosts)}/appdetail/[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    var match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -30,7 +30,7 @@ class Tencent extends AppSource {
     String standardUrl, {
     Map<String, dynamic> additionalSettings = const {},
   }) async {
-    return Uri.parse(standardUrl).pathSegments.last;
+    return appIdFromLastPathSegment(standardUrl);
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:html/parser.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -11,15 +12,14 @@ class APKCombo extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/+[^/]+/+[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://(www\\.)?${getSourceRegex(hosts)}/+[^/]+/+[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    var match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -27,7 +27,7 @@ class APKCombo extends AppSource {
     String standardUrl, {
     Map<String, dynamic> additionalSettings = const {},
   }) async {
-    return Uri.parse(standardUrl).pathSegments.last;
+    return appIdFromLastPathSegment(standardUrl);
   }
 
   @override
@@ -48,9 +48,7 @@ class APKCombo extends AppSource {
     Map<String, dynamic> additionalSettings,
   ) async {
     var res = await sourceRequest('$standardUrl/download/apk', {});
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
     var html = parse(res.body);
     return html
         .querySelectorAll('#variants-tab > div > ul > li')
@@ -104,9 +102,7 @@ class APKCombo extends AppSource {
   ) async {
     String appId = (await tryInferringAppId(standardUrl))!;
     var preres = await sourceRequest(standardUrl, additionalSettings);
-    if (preres.statusCode != 200) {
-      throw getObtainiumHttpError(preres);
-    }
+    ensureResponseSuccess(preres);
     var res = parse(preres.body);
     String? version = res.querySelector('div.version')?.text.trim();
     if (version == null) {

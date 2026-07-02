@@ -1,5 +1,6 @@
 import 'package:html/parser.dart';
 import 'package:http/http.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -11,15 +12,14 @@ class NeutronCode extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/downloads/file/[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://(www\\.)?${getSourceRegex(hosts)}/downloads/file/[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -83,7 +83,8 @@ class NeutronCode extends AppSource {
     Map<String, dynamic> additionalSettings,
   ) async {
     Response res = await sourceRequest(standardUrl, additionalSettings);
-    if (res.statusCode == 200) {
+    ensureResponseSuccess(res);
+    {
       var http = parse(res.body);
       var name = http.querySelector('.pd-title')?.innerHtml;
       var filename = http.querySelector('.pd-filename .pd-float')?.innerHtml;
@@ -115,8 +116,6 @@ class NeutronCode extends AppSource {
             ? changeLogElements.last.innerHtml
             : null,
       );
-    } else {
-      throw getObtainiumHttpError(res);
     }
   }
 }
