@@ -537,7 +537,13 @@ HttpClient createHttpClient(bool insecure) {
   final client = HttpClient();
   if (insecure) {
     client.badCertificateCallback =
-        (X509Certificate cert, String host, int port) => true;
+        (X509Certificate cert, String host, int port) {
+      LogsProvider().add(
+        'WARNING: Accepting invalid certificate for $host:$port (allowInsecure is enabled)',
+        level: LogLevels.warning,
+      );
+      return true;
+    };
   }
   return client;
 }
