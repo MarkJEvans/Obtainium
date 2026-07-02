@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/components/generated_form.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
@@ -73,7 +74,7 @@ class APKPure extends AppSource {
     String standardUrl, {
     Map<String, dynamic> additionalSettings = const {},
   }) async {
-    return Uri.parse(standardUrl).pathSegments.last;
+    return appIdFromLastPathSegment(standardUrl);
   }
 
   Future<APKDetails> getDetailsForVersion(
@@ -169,9 +170,7 @@ class APKPure extends AppSource {
       "https://tapi.pureapk.com/v3/get_app_his_version?package_name=$appId&hl=en",
       additionalSettings,
     );
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
     List<Map<String, dynamic>> apks = jsonDecode(
       res.body,
     )['version_list'].cast<Map<String, dynamic>>();

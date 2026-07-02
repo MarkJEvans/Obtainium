@@ -1,5 +1,5 @@
 import 'package:obtainium/app_sources/github.dart';
-import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
 class Codeberg extends AppSource {
@@ -17,15 +17,14 @@ class Codeberg extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/[^/]+/[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://(www\\.)?${getSourceRegex(hosts)}/[^/]+/[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -45,9 +44,8 @@ class Codeberg extends AppSource {
   }
 
   AppNames getAppNames(String standardUrl) {
-    String temp = standardUrl.substring(standardUrl.indexOf('://') + 3);
-    List<String> names = temp.substring(temp.indexOf('/') + 1).split('/');
-    return AppNames(names[0], names[1]);
+    var names = getAppNamesFromStandardUrl(standardUrl);
+    return AppNames(names.author, names.name.split('/').first);
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:html/parser.dart';
 import 'package:http/http.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -53,7 +54,8 @@ class SourceForge extends AppSource {
       '${standardUri.origin}/${standardUri.pathSegments.sublist(0, 2).join('/')}/rss?path=/',
       additionalSettings,
     );
-    if (res.statusCode == 200) {
+    ensureResponseSuccess(res);
+    {
       var parsedHtml = parse(res.body);
       var allDownloadLinks = parsedHtml
           .querySelectorAll('guid')
@@ -122,8 +124,6 @@ class SourceForge extends AppSource {
         getApkUrlsFromUrls(apkUrlList),
         AppNames(name, segments[segments.indexOf('files') - 1]),
       );
-    } else {
-      throw getObtainiumHttpError(res);
     }
   }
 }

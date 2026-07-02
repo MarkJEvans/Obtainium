@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:html/parser.dart';
 import 'package:http/http.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -24,23 +25,20 @@ class TelegramApp extends AppSource {
       'https://t.me/s/TAndroidAPK',
       additionalSettings,
     );
-    if (res.statusCode == 200) {
-      var http = parse(res.body);
-      var messages = http.querySelectorAll(
-        '.tgme_widget_message_text.js-message_text',
-      );
-      var version = messages.isNotEmpty
-          ? messages.last.innerHtml.split('\n').first.trim().split(' ').first
-          : null;
-      if (version == null) {
-        throw NoVersionError();
-      }
-      String? apkUrl = 'https://telegram.org/dl/android/apk';
-      return APKDetails(version, [
-        MapEntry<String, String>('telegram-$version.apk', apkUrl),
-      ], AppNames('Telegram', 'Telegram'));
-    } else {
-      throw getObtainiumHttpError(res);
+    ensureResponseSuccess(res);
+    var http = parse(res.body);
+    var messages = http.querySelectorAll(
+      '.tgme_widget_message_text.js-message_text',
+    );
+    var version = messages.isNotEmpty
+        ? messages.last.innerHtml.split('\n').first.trim().split(' ').first
+        : null;
+    if (version == null) {
+      throw NoVersionError();
     }
+    String? apkUrl = 'https://telegram.org/dl/android/apk';
+    return APKDetails(version, [
+      MapEntry<String, String>('telegram-$version.apk', apkUrl),
+    ], AppNames('Telegram', 'Telegram'));
   }
 }

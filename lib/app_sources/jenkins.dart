@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -12,12 +13,11 @@ class Jenkins extends AppSource {
   }
 
   String trimJobUrl(String url) {
-    RegExp standardUrlRegEx = RegExp('.*/job/[^/]+');
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
+    return matchStandardUrl(
+      RegExp('.*/job/[^/]+'),
+      url,
+      name,
+    );
   }
 
   @override

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_charset_detector/flutter_charset_detector.dart';
 import 'package:http/http.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -17,15 +18,14 @@ class RuStore extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/catalog/app/+[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://(www\\.)?${getSourceRegex(hosts)}/catalog/app/+[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -33,7 +33,7 @@ class RuStore extends AppSource {
     String standardUrl, {
     Map<String, dynamic> additionalSettings = const {},
   }) async {
-    return Uri.parse(standardUrl).pathSegments.last;
+    return appIdFromLastPathSegment(standardUrl);
   }
 
   Future<String> decodeString(String str) async {
@@ -56,9 +56,7 @@ class RuStore extends AppSource {
       'https://backapi.rustore.ru/applicationData/overallInfo/$appId',
       additionalSettings,
     );
-    if (res0.statusCode != 200) {
-      throw getObtainiumHttpError(res0);
-    }
+    ensureResponseSuccess(res0);
     var appDetails = jsonDecode(res0.body)['body'];
     if (appDetails['appId'] == null) {
       throw NoReleasesError();

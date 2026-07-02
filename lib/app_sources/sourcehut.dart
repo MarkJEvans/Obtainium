@@ -1,6 +1,7 @@
 import 'package:html/parser.dart';
 import 'package:http/http.dart';
 import 'package:obtainium/app_sources/html.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/components/generated_form.dart';
@@ -24,15 +25,14 @@ class SourceHut extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/[^/]+/[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        '^https?://(www\\.)?${getSourceRegex(hosts)}/[^/]+/[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    RegExpMatch? match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
   }
 
   @override
@@ -60,7 +60,8 @@ class SourceHut extends AppSource {
       '$standardUrl/refs/rss.xml',
       additionalSettings,
     );
-    if (res.statusCode == 200) {
+    ensureResponseSuccess(res);
+    {
       var parsedHtml = parse(res.body);
       List<APKDetails> apkDetailsList = [];
       int ind = 0;
@@ -135,8 +136,6 @@ class SourceHut extends AppSource {
         }
       }
       return apkDetailsList.first;
-    } else {
-      throw getObtainiumHttpError(res);
     }
   }
 }

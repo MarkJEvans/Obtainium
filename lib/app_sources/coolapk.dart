@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:bcrypt/bcrypt.dart';
 import 'package:crypto/crypto.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:obtainium/app_sources/source_utils.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'dart:math';
@@ -18,16 +19,14 @@ class CoolApk extends AppSource {
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    RegExp standardUrlRegEx = RegExp(
-      r'^https?://(www\.)?coolapk\.com/apk/[^/]+',
-      caseSensitive: false,
+    return matchStandardUrl(
+      RegExp(
+        r'^https?://(www\.)?coolapk\.com/apk/[^/]+',
+        caseSensitive: false,
+      ),
+      url,
+      name,
     );
-    var match = standardUrlRegEx.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    String standardizedUrl = match.group(0)!;
-    return standardizedUrl;
   }
 
   @override
@@ -35,8 +34,7 @@ class CoolApk extends AppSource {
     String standardUrl, {
     Map<String, dynamic> additionalSettings = const {},
   }) async {
-    String appId = Uri.parse(standardUrl).pathSegments.last;
-    return appId;
+    return appIdFromLastPathSegment(standardUrl);
   }
 
   @override
@@ -52,9 +50,7 @@ class CoolApk extends AppSource {
     var headers = await getRequestHeaders(additionalSettings);
     var res = await sourceRequest(detailUrl, additionalSettings);
 
-    if (res.statusCode != 200) {
-      throw getObtainiumHttpError(res);
-    }
+    ensureResponseSuccess(res);
 
     var json = jsonDecode(res.body);
     if (json['status'] == -2 || json['data'] == null) {
