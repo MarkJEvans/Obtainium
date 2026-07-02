@@ -12,6 +12,7 @@ import 'dart:typed_data';
 
 import 'package:android_intent_plus/flag.dart';
 import 'package:android_package_installer/android_package_installer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:android_package_manager/android_package_manager.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -305,13 +306,18 @@ Future<File> downloadFile(
   if (ext.endsWith('"') || ext.endsWith("other")) {
     ext = ext.substring(0, ext.length - 1);
   }
+  // Sanitize extension: only allow alphanumeric chars to prevent path traversal
+  ext = ext.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+  if (ext.isEmpty) {
+    ext = 'apk';
+  }
   if (((Uri.tryParse(url)?.path ?? url).toLowerCase().endsWith('.apk') ||
           ext == 'attachment') &&
       ext != 'apk') {
     ext = 'apk';
   }
   fileName = fileNameHasExt
-      ? fileName
+      ? fileName.split('/').last // Ensure no path traversal
       : fileName.split('/').last; // Ensure the fileName is a file name
   File downloadedFile = File('$destDir/$fileName.$ext');
   if (fileNameHasExt) {
@@ -2065,8 +2071,49 @@ class AppsProvider with ChangeNotifier {
     await saveApps(importedApps, onlyIfExists: false);
     notifyListeners();
     if (newFormat && decodedJSON['settings'] != null) {
+      const allowedSettingsKeys = {
+        'useSystemFont',
+        'useShizuku',
+        'theme',
+        'themeColor',
+        'useMaterialYou',
+        'useBlackTheme',
+        'updateInterval',
+        'updateIntervalSliderVal',
+        'checkOnStart',
+        'sortColumn',
+        'sortOrder',
+        'showAppWebpage',
+        'pinUpdates',
+        'buryNonInstalled',
+        'groupByCategory',
+        'hideTrackOnlyWarning',
+        'hideAPKOriginWarning',
+        'categories',
+        'forcedLocale',
+        'removeOnExternalUninstall',
+        'checkUpdateOnDetailPage',
+        'disablePageTransitions',
+        'reversePageTransitions',
+        'enableBackgroundUpdates',
+        'bgUpdatesOnWiFiOnly',
+        'bgUpdatesWhileChargingOnly',
+        'showDebugOpts',
+        'highlightTouchTargets',
+        'autoExportOnChanges',
+        'onlyCheckInstalledOrTrackOnlyApps',
+        'exportSettings',
+        'parallelDownloads',
+        'searchDeselected',
+        'beforeNewInstallsShareToAppVerifier',
+        'shizukuPretendToBeGooglePlay',
+        'useFGService',
+      };
       var settingsMap = decodedJSON['settings'] as Map<String, Object?>;
       settingsMap.forEach((key, value) {
+        if (!allowedSettingsKeys.contains(key)) {
+          return;
+        }
         if (value is int) {
           settingsProvider.prefs?.setInt(key, value);
         } else if (value is double) {
@@ -2271,8 +2318,10 @@ class _APKOriginWarningDialogState extends State<APKOriginWarningDialog> {
 /// If there is an error, the user is notified.
 ///
 Future<void> bgUpdateCheck(String taskId, Map<String, dynamic>? params) async {
-  // ignore: avoid_print
-  print('BG task started $taskId: ${params.toString()}');
+  if (kDebugMode) {
+    // ignore: avoid_print
+    print('BG task started $taskId: ${params.toString()}');
+  }
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
   await loadTranslations();
@@ -2369,10 +2418,12 @@ Future<void> bgUpdateCheck(String taskId, Map<String, dynamic>? params) async {
             )
             .isBefore(DateTime.now());
     if (!enoughTimePassed) {
-      // ignore: avoid_print
-      print(
-        'BG update task: Too early for another check (last check was ${appsProvider.settingsProvider.lastCompletedBGCheckTime.toIso8601String()}, interval is ${appsProvider.settingsProvider.updateInterval}).',
-      );
+      if (kDebugMode) {
+        // ignore: avoid_print
+        print(
+          'BG update task: Too early for another check (last check was ${appsProvider.settingsProvider.lastCompletedBGCheckTime.toIso8601String()}, interval is ${appsProvider.settingsProvider.updateInterval}).',
+        );
+      }
       return;
     }
 

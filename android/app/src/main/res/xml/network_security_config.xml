@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Obtainium needs cleartext HTTP for some app sources that don't support HTTPS.
+        This config replaces the blanket usesCleartextTraffic="true" with an explicit
+        policy and restricts trust anchors to the system CA store only (no user-installed
+        CAs are trusted), reducing the risk of MITM via rogue certificates.
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
