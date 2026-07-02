@@ -96,6 +96,7 @@ class SourceForge extends AppSource {
           }
           return version;
         } catch (e) {
+          // Could not extract version from URL segments
           return null;
         }
       }

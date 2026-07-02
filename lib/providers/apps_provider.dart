@@ -904,7 +904,7 @@ class AppsProvider with ChangeNotifier {
           deleteFile(a.file);
         }
       } catch (e) {
-        //
+        logs.add('Could not clean up files after bad download: ${e.toString()}');
       } finally {
         throw ObtainiumError(tr('badDownload'));
       }
@@ -948,7 +948,7 @@ class AppsProvider with ChangeNotifier {
       try {
         deleteFile(file.file);
       } catch (e) {
-        //
+        logs.add('Could not clean up file after install error: ${e.toString()}');
       } finally {
         throw InstallError(code);
       }
@@ -1584,7 +1584,7 @@ class AppsProvider with ChangeNotifier {
               } catch (err) {
                 if (err is FormatException) {
                   logs.add(
-                    'Corrupt JSON when loading App (will be ignored): $e',
+                    'Corrupt JSON when loading App (will be ignored): ${err.toString()}',
                   );
                   item.renameSync('${item.path}.corrupt');
                 } else {

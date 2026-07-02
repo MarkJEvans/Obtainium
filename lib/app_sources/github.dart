@@ -201,7 +201,7 @@ class GitHub extends AppSource {
           }
         }
       } catch (err) {
-        // Ignore - ID will be extracted from the APK
+        LogsProvider().add('Could not fetch build.gradle for app ID inference (will be extracted from APK): ${err.toString()}');
       }
     }
     return null;
